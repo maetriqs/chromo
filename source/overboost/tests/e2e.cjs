@@ -16,7 +16,7 @@ const quality = process.argv[4] || 'medium';
   page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
   page.on('requestfailed', (r) => errors.push(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`));
   await page.addInitScript((q) => {
-    localStorage.setItem('overboost.settings.v1', JSON.stringify({ quality: q, autoQualityDone: true, showFps: true }));
+    localStorage.setItem('overboost.settings.v1', JSON.stringify({ quality: q, resolution: 'full', showFps: true }));
   }, quality);
 
   const t0 = Date.now();

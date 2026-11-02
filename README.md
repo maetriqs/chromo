@@ -216,7 +216,8 @@ attempt aerials. A bot teammate leaves the ball to you when you're closer.
 **Presentation.** A stadium with an animated crowd that jumps on goals, glass upper walls, glowing goal nets,
 floodlights, bloom, shadows and reflections. Boost trails, supersonic streaks, goal explosions with a
 shockwave, a ball-cam/car-cam camera with mouse or right-stick free look, a scorebug, a boost gauge and a
-results screen with stats. Settings cover graphics quality, volumes, camera distance, height, FOV and
+results screen with stats. Settings cover graphics quality, resolution (Auto by default: it renders fewer pixels,
+or steps the preset down, when the frame rate drops), volumes, camera distance, height, FOV and
 stiffness, mouse sensitivity, and full key rebinding. Gamepads work in game and in the menus.
 
 **Controls.** W/S drive · A/D steer · Space jump · Shift boost · Ctrl powerslide / air roll · Q/E air roll ·

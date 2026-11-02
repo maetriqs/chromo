@@ -359,7 +359,7 @@ export class UI {
     this.setText('hud-hint', d.hint || '');
     const fps = document.getElementById('fps');
     fps.hidden = !d.showFps;
-    if (d.showFps) this.setText('fps', `${d.fps} FPS`);
+    if (d.showFps) this.setText('fps', `${d.fps} FPS · ${d.renderScale}% res`);
   }
 
   setTag(text) {

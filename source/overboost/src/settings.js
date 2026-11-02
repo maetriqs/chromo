@@ -31,6 +31,7 @@ export const DEFAULT_BINDINGS = {
 
 export const DEFAULT_SETTINGS = {
   quality: 'high',
+  resolution: 'auto', // auto | full | 85 | 70 | 50
   showFps: false,
   masterVolume: 0.8,
   musicVolume: 0.45,
@@ -41,7 +42,6 @@ export const DEFAULT_SETTINGS = {
   fov: 100,
   cameraStiffness: 0.45,
   ballCamDefault: true,
-  autoQualityDone: false,
 };
 
 const KEY = 'overboost.settings.v1';

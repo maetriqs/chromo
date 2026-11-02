@@ -97,10 +97,9 @@ export class Stadium {
     body.translate(0, 0.5, 0);
     const head = new THREE.OctahedronGeometry(0.15, 0);
     head.translate(0, 0.93, 0);
-    const arms = new THREE.BoxGeometry(0.62, 0.12, 0.12);
-    arms.translate(0, 0.72, 0);
-    // Box geometries are indexed, polyhedra are not: de-index everything before merging.
-    const geo = mergeGeometries([body.toNonIndexed(), head, arms.toNonIndexed()]);
+    // 20 triangles per spectator. Box geometries are indexed, polyhedra are not:
+    // de-index before merging.
+    const geo = mergeGeometries([body.toNonIndexed(), head]);
     if (!geo) throw new Error('crowd geometry merge failed');
     const spots = [];
     let seed = 99;
@@ -137,8 +136,7 @@ export class Stadium {
           float ph = fract(sin(cid * 12.9898) * 43758.5453) * 6.2831;
           float rate = 4.0 + fract(cid * 0.6180339) * 3.0;
           float hop = max(0.0, sin(uTime * rate + ph));
-          transformed.y += hop * hop * uExcite * 0.42 + sin(uTime * 1.1 + ph) * 0.015;
-          if (position.y > 0.65 && position.y < 0.8) transformed.y += uExcite * 0.25 * (0.5 + 0.5 * sin(uTime * rate * 0.5 + ph)) * abs(position.x) * 2.0;`);
+          transformed.y += hop * hop * uExcite * 0.42 + sin(uTime * 1.1 + ph) * 0.015;`);
     };
     const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
@@ -257,7 +255,7 @@ export class Stadium {
   }
 
   setQuality(q) {
-    const frac = q === 'low' ? 0.3 : q === 'medium' ? 0.6 : 1;
+    const frac = { low: 0.15, medium: 0.4, high: 0.7, ultra: 1 }[q] ?? 0.7;
     this.crowd.count = Math.floor(this.crowdTotal * frac);
   }
 

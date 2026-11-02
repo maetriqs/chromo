@@ -47,6 +47,15 @@ After changing the source, run `npm run build` and commit the updated `games/ove
 
 `npm run test:e2e` drives the built game in Chromium. It needs Playwright, which isn't a project dependency.
 
+## Performance
+
+- **Graphics quality** (Low, Medium, High, Ultra) changes bloom resolution, shadow-map size, anti-aliasing (FXAA, or 4× multisampling on Ultra), crowd density and the pixel-ratio cap.
+- **Resolution: Auto** (the default) watches the frame rate. When it drops below about 54 FPS, the game renders fewer pixels. It looks at half-second windows and ignores lone hitches. If 70% resolution still can't hold the frame rate, it steps the quality preset down once and tells you. If lowering resolution doesn't help, for example because battery saver caps the browser at 30 FPS, it puts resolution back and leaves it alone. You can pick a fixed 100/85/70/50% instead.
+- Lighting is one hemisphere light plus one shadowed sun. The turf and walls use Lambert shading, and the glass, nets and neon are unlit. Goal glow comes from bloom rather than real lights. The shadow map only covers a 64 m square that follows the camera, since only cars and the ball cast shadows.
+- Every shader, including the hidden boost-flame and explosion ones, is compiled during loading, so nothing stalls mid-match.
+- `tests/governor.test.mjs` checks the auto-resolution logic against simulated slow, capped, jittery and fast machines.
+- `tests/perf/` has Playwright tools that compare two builds' frame rates (`ab.cjs`), time the per-frame JS (`cpu.cjs`), watch auto resolution live (`auto.cjs`), and take screenshots (`shots.cjs`).
+
 ## How it's put together
 
 ```

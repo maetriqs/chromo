@@ -156,8 +156,10 @@ export class Effects {
       scene.add(mesh);
       this.shocks.push({ mesh, mat, t: -1, dur: 0.8, max: 20 });
     }
-    this.flash = new THREE.PointLight(0xffffff, 0, 60, 1.4);
-    scene.add(this.flash);
+    // Explosion flashes pulse the scene's ambient light instead of adding a
+    // point light, which every lit pixel would pay for all match long.
+    this.flashLight = null;
+    this.flashBase = 0;
     this.flashT = 0;
     this.flashPeak = 0;
   }
@@ -258,10 +260,13 @@ export class Effects {
     s.mesh.visible = true;
   }
 
+  setFlashLight(light) {
+    this.flashLight = light;
+    this.flashBase = light.intensity;
+  }
+
   flashAt(p, color, intensity) {
-    this.flash.position.copy(p);
-    this.flash.color.copy(color);
-    this.flashPeak = intensity;
+    this.flashPeak = intensity / 900;
     this.flashT = 0;
   }
 
@@ -277,10 +282,10 @@ export class Effects {
       s.mesh.scale.setScalar(0.5 + e * s.max);
       s.mat.uniforms.uAlpha.value = (1 - k) * (1 - k);
     }
-    if (this.flashPeak > 0) {
+    if (this.flashPeak > 0 && this.flashLight) {
       this.flashT += dt;
-      this.flash.intensity = this.flashPeak * Math.max(0, 1 - this.flashT / 0.7) ** 2;
-      if (this.flashT > 0.7) { this.flashPeak = 0; this.flash.intensity = 0; }
+      this.flashLight.intensity = this.flashBase * (1 + 1.6 * this.flashPeak * Math.max(0, 1 - this.flashT / 0.6) ** 2);
+      if (this.flashT > 0.6) { this.flashPeak = 0; this.flashLight.intensity = this.flashBase; }
     }
   }
 
@@ -288,7 +293,7 @@ export class Effects {
     this.glow.clear();
     this.smoke.clear();
     for (const s of this.shocks) { s.t = -1; s.mesh.visible = false; }
-    this.flash.intensity = 0;
+    if (this.flashLight) this.flashLight.intensity = this.flashBase;
     this.flashPeak = 0;
   }
 }

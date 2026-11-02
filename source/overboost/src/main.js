@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { FIXED_DT, TEAM_BLUE } from './game/constants.js';
 import { Simulation } from './game/simulation.js';
 import { TRAINING_SHOTS } from './game/training.js';
-import { GameRenderer } from './render/renderer.js';
+import { GameRenderer, RESOLUTION_OPTIONS, ResolutionGovernor } from './render/renderer.js';
 import { World } from './render/world.js';
 import { Input } from './input.js';
 import { keyLabel, loadSettings, saveSettings } from './settings.js';
@@ -52,7 +52,7 @@ class App {
     this.fps = 60;
     this.fpsFrames = 0;
     this.fpsTime = 0;
-    this.perf = { frames: 0, time: 0, done: !!this.settings.autoQualityDone };
+    this.governor = new ResolutionGovernor();
     this.pendingResults = null;
     this.time = 0;
     this.matchTime = 0;
@@ -112,8 +112,9 @@ class App {
       this.ui.setLoading(0.9, 'Warming up');
       await nextFrame();
       this.startMenu();
-      // Compile shaders for everything visible before the first real frame.
-      this.gfx.renderer.compile(this.gfx.scene, this.gfx.camera);
+      this.applyResolutionSetting();
+      // Compile every shader now (hidden effects included) so nothing stalls mid-game.
+      await this.gfx.warmUp();
       this.ui.setLoading(1, 'Ready');
       this.ui.setGamepadStatus(this.input.anyGamepad());
       requestAnimationFrame((t) => this.frame(t));
@@ -219,11 +220,22 @@ class App {
 
   onSettingsChange(key) {
     const s = this.settings;
-    if (key === 'quality') this.world.setQuality(s.quality);
+    if (key === 'quality') {
+      this.world.setQuality(s.quality);
+      this.applyResolutionSetting();
+    }
+    if (key === 'resolution') this.applyResolutionSetting();
     if (key.endsWith('Volume')) this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
     if (key.startsWith('camera') || key === 'fov') this.applyCameraSettings();
     if (key === 'ballCamDefault') this.ballCam = s.ballCamDefault;
     saveSettings(s);
+  }
+
+  applyResolutionSetting() {
+    if (!this.gfx) return;
+    const r = this.settings.resolution;
+    this.governor.reset();
+    this.gfx.setResolutionScale(r === 'auto' ? 1 : (RESOLUTION_OPTIONS[r] ?? 1));
   }
 
   applyCameraSettings() {
@@ -258,7 +270,8 @@ class App {
 
   frame(now) {
     requestAnimationFrame((t) => this.frame(t));
-    const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
+    const rawDt = Math.max(0, (now - this.last) / 1000);
+    const dt = Math.min(0.1, rawDt);
     this.last = now;
     this.time += dt;
     if (this.mode === 'match') this.matchTime += dt;
@@ -285,7 +298,7 @@ class App {
     if (this.sim && (this.mode === 'match' || this.mode === 'paused')) this.updateHud();
     this.updateAudio(dt);
     this.world.render();
-    this.trackPerformance(dt);
+    this.trackPerformance(rawDt);
 
     if (this.pendingResults && this.time >= this.pendingResults.at) {
       const r = this.pendingResults;
@@ -318,7 +331,10 @@ class App {
     }
     const sens = this.settings.mouseSensitivity;
     if (this.input.lookActive && dt > 0) rig.addFreeLook(dx * 0.004 * sens, dy * 0.003 * sens);
-    document.body.classList.toggle('looking', this.input.freeLook);
+    if (this.lookingClass !== this.input.freeLook) {
+      this.lookingClass = this.input.freeLook;
+      document.body.classList.toggle('looking', this.input.freeLook);
+    }
     rig.ballCam = this.ballCam;
     if (dt > 0) rig.follow(dt, car, view.pos, view.quat, sim.ball, w.ballView.pos);
   }
@@ -351,6 +367,7 @@ class App {
     this.ui.updateHud({
       score: sim.score, clock, clockSub: sub, boost: car.boost, speed: car.demolished ? 0 : car.speed,
       supersonic: car.supersonic, ballCam: this.ballCam, hint, showFps: this.settings.showFps, fps: Math.round(this.fps),
+      renderScale: Math.round(this.gfx.resolutionScale * 100),
     });
 
     // Name tags above the other cars
@@ -375,6 +392,12 @@ class App {
   updateAudio(dt) {
     const a = this.audio;
     if (!a.ready) return;
+    // Audio parameters only need ~30 updates a second; scheduling them every
+    // frame just fills the audio thread's automation timeline.
+    this.audioClock = (this.audioClock || 0) + dt;
+    if (this.audioClock < 1 / 30) return;
+    dt = this.audioClock;
+    this.audioClock = 0;
     const sim = this.sim;
     const cam = this.gfx.camera;
     _right.set(1, 0, 0).applyQuaternion(cam.quaternion);
@@ -510,36 +533,36 @@ class App {
     }
   }
 
-  trackPerformance(dt) {
+  trackPerformance(rawDt) {
     this.fpsFrames++;
-    this.fpsTime += dt;
+    this.fpsTime += rawDt;
     if (this.fpsTime >= 0.5) {
       this.fps = this.fpsFrames / this.fpsTime;
       this.fpsFrames = 0;
       this.fpsTime = 0;
     }
-    // First run only: if the default preset is clearly too heavy, step it down once.
-    const p = this.perf;
-    if (p.done || this.mode !== 'menu') return;
-    // Background tabs and hitches would read as a slow GPU: restart the sample.
-    if (document.hidden || dt >= 0.1) { p.frames = 0; p.time = 0; return; }
-    p.frames++;
-    p.time += dt;
-    if (p.time < 1.5) { p.frames = 0; return; }
-    if (p.time >= 6.5) {
-      const fps = p.frames / (p.time - 1.5);
-      p.done = true;
-      this.settings.autoQualityDone = true;
-      const order = ['low', 'medium', 'high', 'ultra'];
-      let idx = order.indexOf(this.settings.quality);
-      if (fps < 26) idx = 0;
-      else if (fps < 42) idx = Math.max(0, idx - 1);
-      if (order[idx] !== this.settings.quality) {
-        this.settings.quality = order[idx];
-        this.world.setQuality(this.settings.quality);
-        this.ui.toast(`Graphics set to ${order[idx][0].toUpperCase() + order[idx].slice(1)} for smoother play. You can change this in Settings.`, 5000);
+    // Automatic resolution: keep the frame rate up by rendering fewer pixels,
+    // and drop one quality preset if even half resolution can't keep up.
+    if (this.settings.resolution !== 'auto' || document.hidden) return;
+    if (this.mode !== 'match' && this.mode !== 'menu') return;
+    const r = this.governor.update(rawDt, this.settings.quality !== 'low');
+    if (r === 'changed' || r === 'locked-slow') {
+      this.gfx.setResolutionScale(this.governor.scale);
+      if (r === 'locked-slow' && this.settings.quality !== 'low') {
+        this.ui.toast(`Running at ${Math.round(this.fps)} FPS. Lowering Graphics quality in Settings may help.`, 6000);
       }
-      saveSettings(this.settings);
+    } else if (r === 'down-quality') {
+      const order = ['low', 'medium', 'high', 'ultra'];
+      const idx = order.indexOf(this.settings.quality);
+      if (idx > 0) {
+        const q = order[idx - 1];
+        this.settings.quality = q;
+        this.world.setQuality(q);
+        this.governor.reset();
+        this.gfx.setResolutionScale(1);
+        saveSettings(this.settings);
+        this.ui.toast(`Graphics lowered to ${q[0].toUpperCase() + q.slice(1)} to keep the game smooth. You can change this in Settings.`, 5000);
+      }
     }
   }
 }

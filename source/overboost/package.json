@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/arena.test.mjs && node tests/sim.test.mjs",
+    "test": "node tests/arena.test.mjs && node tests/governor.test.mjs && node tests/sim.test.mjs",
     "test:e2e": "node tests/e2e.cjs",
     "test:site": "node tests/site.cjs"
   },

@@ -84,10 +84,8 @@ function teamMaterials(team) {
   if (materialCache.has(team)) return materialCache.get(team);
   const base = new THREE.Color(TEAM_COLORS[team]);
   const mats = {
-    paint: new THREE.MeshPhysicalMaterial({
-      color: base, metalness: 0.5, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.1,
-    }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x0b0f15, metalness: 0.85, roughness: 0.08, clearcoat: 1, envMapIntensity: 1.4 }),
+    paint: new THREE.MeshStandardMaterial({ color: base, metalness: 0.5, roughness: 0.3, envMapIntensity: 1.25 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x0b0f15, metalness: 0.85, roughness: 0.08, envMapIntensity: 1.4 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x15181d, metalness: 0.4, roughness: 0.55 }),
     tire: new THREE.MeshStandardMaterial({ color: 0x0e0f11, metalness: 0, roughness: 0.92 }),
     rim: new THREE.MeshStandardMaterial({ color: 0xb8c0cc, metalness: 0.9, roughness: 0.25 }),

@@ -16,6 +16,8 @@ const BLUE_TINT = new THREE.Color(0.5, 0.7, 1.0);
 const ORANGE_TINT = new THREE.Color(1.0, 0.66, 0.42);
 const MID_TINT = new THREE.Color(0.8, 0.83, 0.9);
 const _c = new THREE.Color();
+const PAD_ON = new THREE.Color(2.2, 1.35, 0.3);
+const PAD_OFF = new THREE.Color(0.18, 0.12, 0.05);
 
 function tintAt(z, out) {
   const t = THREE.MathUtils.smoothstep(z, -20, 20);
@@ -169,9 +171,8 @@ export class ArenaView {
     // ---- Field
     const fieldTex = makeFieldTexture(Math.min(8, aniso));
     const bump = makeGrassBump();
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: fieldTex, bumpMap: bump, bumpScale: 0.7, roughness: 0.93, metalness: 0,
-    });
+    // Lambert: turf is matte, and it covers most of the screen, so skip PBR specular/IBL.
+    const floorMat = new THREE.MeshLambertMaterial({ map: fieldTex, bumpMap: bump, bumpScale: 0.7 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, 2 * (L + GD)), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -186,19 +187,17 @@ export class ArenaView {
     const vSplit = prof[split].v;
     const vRamp = prof[24].v;
     const wallTex = makeWallTexture(vSplit, vRamp, Math.min(8, aniso));
-    const lowerMat = new THREE.MeshStandardMaterial({
-      map: wallTex, vertexColors: true, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.6,
-    });
+    const lowerMat = new THREE.MeshLambertMaterial({ map: wallTex, vertexColors: true });
     const lower = new THREE.Mesh(buildWallGeometry(lowerProf, true, 16, 0, vSplit), lowerMat);
     lower.receiveShadow = true;
     this.group.add(lower);
 
     const hex = makeHexTexture();
     hex.repeat.set(1, 1);
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff, vertexColors: true, transparent: true, opacity: 1, alphaMap: hex,
-      emissive: 0x6f88a8, emissiveMap: hex, emissiveIntensity: 0.25,
-      roughness: 0.15, metalness: 0.4, depthWrite: false, side: THREE.FrontSide,
+    // Unlit: the glass is a faint lattice over the crowd, and it overdraws large areas.
+    const glassMat = new THREE.MeshBasicMaterial({
+      color: 0x66768e, vertexColors: true, transparent: true, opacity: 1, alphaMap: hex,
+      depthWrite: false, side: THREE.FrontSide,
     });
     glassMat.onBeforeCompile = (shader) => {
       // Keep the lattice faint: lines 0.35, panes 0.07 alpha.
@@ -216,9 +215,8 @@ export class ArenaView {
     ceilHex.needsUpdate = true;
     const ceilMat = glassMat.clone();
     ceilMat.alphaMap = ceilHex;
-    ceilMat.emissiveMap = ceilHex;
     ceilMat.vertexColors = false;
-    ceilMat.color.set(0xa9b7c9);
+    ceilMat.color.set(0x48546a);
     ceilMat.onBeforeCompile = glassMat.onBeforeCompile;
     const ceil = new THREE.Mesh(buildCeilingGeometry(), ceilMat);
     ceil.renderOrder = 2;
@@ -233,7 +231,6 @@ export class ArenaView {
     this.group.add(new THREE.Mesh(buildTrimGeometry(H - RC, 0.05, 0.03), trimMat2));
 
     // ---- Goals
-    this.goalLights = [];
     const net = makeNetTexture();
     for (const s of [-1, 1]) {
       const team = s < 0 ? 0 : 1;
@@ -242,9 +239,8 @@ export class ArenaView {
         const t = net.clone();
         t.needsUpdate = true;
         t.repeat.set(w / 1.1, h / 1.1);
-        return new THREE.MeshStandardMaterial({
-          color: 0x05070a, roughness: 0.9, metalness: 0.05, emissive: col, emissiveMap: t, emissiveIntensity: 1.6,
-        });
+        // Unlit glowing net lines on black.
+        return new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.6), map: t });
       };
       const back = new THREE.Mesh(new THREE.PlaneGeometry(2 * GW, GH), mkNet(2 * GW, GH));
       back.position.set(0, GH / 2, s * (L + GD));
@@ -276,10 +272,6 @@ export class ArenaView {
       line.position.set(0, 0.012, s * L);
       this.group.add(line);
 
-      const light = new THREE.PointLight(col, 40, 24, 1.8);
-      light.position.set(0, 3.4, s * (L + 3.5));
-      this.group.add(light);
-      this.goalLights.push(light);
     }
 
     // ---- Boost pads
@@ -287,7 +279,7 @@ export class ArenaView {
   }
 
   buildPads() {
-    const baseMat = new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.6, metalness: 0.4 });
+    const baseMat = new THREE.MeshLambertMaterial({ color: 0x1b1f26 });
     const smallBase = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.85, 0.95, 0.06, 20), baseMat, SMALL_PADS.length);
     this.smallCore = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.55, 0.55, 0.05, 20),
@@ -328,8 +320,7 @@ export class ArenaView {
   /** Sync pad glow with simulation state. */
   updatePads(pads, time) {
     if (!pads) return;
-    const smallActive = new THREE.Color(2.2, 1.35, 0.3);
-    const smallIdle = new THREE.Color(0.18, 0.12, 0.05);
+    const smallActive = PAD_ON, smallIdle = PAD_OFF;
     if (!this.padState) this.padState = pads.map(() => null);
     let si = 0, bi = 0, dirty = false;
     pads.forEach((p, i) => {

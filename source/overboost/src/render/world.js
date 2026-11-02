@@ -16,20 +16,23 @@ export class World {
     scene.background = new THREE.Color(0x05070c);
     scene.fog = new THREE.Fog(0x0b1222, 140, 620);
 
-    const hemi = new THREE.HemisphereLight(0xc6d3ee, 0x1f2a18, 0.75);
+    // One hemisphere + one shadowed key light. Goals glow through emissive nets and
+    // bloom rather than real point lights, which keeps per-pixel lighting cheap.
+    const hemi = new THREE.HemisphereLight(0xc6d3ee, 0x26321e, 1.05);
     scene.add(hemi);
     const key = new THREE.DirectionalLight(0xfff1e0, 2.3);
     key.position.set(22, 62, 12);
     key.target.position.set(0, 0, 0);
     const sc = key.shadow.camera;
-    sc.left = -72; sc.right = 72; sc.top = 72; sc.bottom = -72; sc.near = 10; sc.far = 170;
+    // Shadows only come from cars and the ball, so the shadow map covers a 64 m
+    // square that follows the view instead of the whole arena: sharper and cheaper.
+    sc.left = -32; sc.right = 32; sc.top = 32; sc.bottom = -32; sc.near = 10; sc.far = 170;
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.035;
     scene.add(key, key.target);
-    const fill = new THREE.DirectionalLight(0x9fb8ff, 0.55);
-    fill.position.set(-30, 40, -25);
-    scene.add(fill);
     gfx.setKeyLight(key);
+    this.key = key;
+    this.keyOffset = key.position.clone();
 
     this.arena = new ArenaView(gfx.renderer);
     scene.add(this.arena.group);
@@ -40,10 +43,11 @@ export class World {
     const pmrem = new THREE.PMREMGenerator(gfx.renderer);
     const env = pmrem.fromScene(scene, 0.035, 0.1, 900, { size: 256, position: new THREE.Vector3(0, 7, 0) });
     scene.environment = env.texture;
-    scene.environmentIntensity = 0.9;
+    scene.environmentIntensity = 0.8;
     pmrem.dispose();
 
     this.effects = new Effects(scene);
+    this.effects.setFlashLight(hemi);
     this.ballView = new BallView(scene);
     this.carViews = [];
     this.rig = new CameraRig(gfx.camera);
@@ -120,7 +124,24 @@ export class World {
   }
 
   /** `alpha` is the physics interpolation factor. Camera handled by the caller. */
+  /** Centre the shadow map on the area in front of the camera. */
+  updateShadowFocus() {
+    const cam = this.gfx.camera;
+    _v.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    _v.y = 0;
+    if (_v.lengthSq() < 1e-4) _v.set(0, 0, 1);
+    _v.normalize().multiplyScalar(18).add(cam.position);
+    _v.y = 0;
+    // Snap to the shadow texel grid so edges don't crawl as the camera moves.
+    const texel = 64 / Math.max(1, this.key.shadow.mapSize.x);
+    _v.x = Math.round(_v.x / texel) * texel;
+    _v.z = Math.round(_v.z / texel) * texel;
+    this.key.target.position.copy(_v);
+    this.key.position.copy(_v).add(this.keyOffset);
+  }
+
   update(dt, alpha) {
+    this.updateShadowFocus();
     this.time += dt;
     const sim = this.sim;
     if (sim) {

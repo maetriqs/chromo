@@ -37,9 +37,7 @@ function makeBlobShadow(size) {
 
 export class BallView {
   constructor(scene) {
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, roughness: 0.34, metalness: 0.12, clearcoat: 0.7, clearcoatRoughness: 0.12, envMapIntensity: 1.25,
-    });
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.12, envMapIntensity: 1.3 });
     const centers = panelCenters();
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uCenters = { value: centers };
