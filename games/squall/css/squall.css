@@ -646,6 +646,89 @@ kbd {
   pointer-events: none;
 }
 
+/* Admin: which cheats are on, and the console. Amber marks anything that isn't normal play. */
+#admin-status {
+  position: absolute;
+  left: 24px;
+  bottom: 142px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--amber);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+#screen-console {
+  inset: auto auto 168px 24px;
+  width: min(660px, calc(100vw - 48px));
+  z-index: 12;
+}
+
+.console {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-left: 3px solid var(--amber);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.console-log {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px 6px;
+  max-height: min(42vh, 380px);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.console-log li { line-height: 1.45; }
+.console-log .is-echo { color: var(--muted); }
+.console-log .is-ok { color: var(--squall); }
+.console-log .is-info { color: #c9d6d1; }
+.console-log .is-error { color: var(--danger); }
+
+.console-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.console-prompt {
+  font-weight: 700;
+  color: var(--amber);
+}
+
+#console-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  caret-color: var(--amber);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+#console-input::placeholder { color: var(--muted); }
+
+.console-hint {
+  margin: 0;
+  padding: 0 12px 9px;
+  font-family: var(--body);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.console-hint kbd { font-size: 10.5px; }
+
 /* ---------------- Screens ---------------- */
 
 .screen {

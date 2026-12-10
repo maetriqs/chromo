@@ -109,6 +109,8 @@
     const w = ch.weapon;
     if (w.cooldown > 0 || w.reloadT > 0) return false;
     const st = stats(item);
+    const endless = ch.isPlayer && SQ.Admin.flags.infiniteAmmo;
+    if (endless) item.mag = st.mag;
     if (item.mag <= 0) {
       if (!startReload(ch)) {
         if (ch.isPlayer) SQ.Audio.empty();
@@ -116,7 +118,7 @@
       }
       return false;
     }
-    item.mag -= 1;
+    if (!endless) item.mag -= 1;
     w.cooldown = st.interval * (ch.fireIntervalMul || 1);
     ch.using = null;
 

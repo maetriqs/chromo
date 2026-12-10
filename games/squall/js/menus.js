@@ -1,7 +1,8 @@
 // Squall: menus, settings, key binding, inventory screen and results. By The_headphones
 (function (SQ) {
   const $ = (id) => document.getElementById(id);
-  const screens = ["loading", "menu", "settings", "controls", "credits", "pause", "inventory", "result"];
+  const screens = ["loading", "menu", "settings", "controls", "credits", "pause", "inventory", "result", "console"];
+  const CONSOLE_KEYS = ["Backquote", "Slash"];
   const STATS_KEY = "squall-stats-v1";
   let current = "loading";
   let returnTo = "menu";
@@ -195,8 +196,18 @@
   }
 
   function closeOverlay() {
+    if (current === "console") SQ.Admin.blur();
     hideAll();
     SQ.Input.requestLock();
+  }
+
+  // The admin console sits over the match like a chat box; the game keeps running behind it.
+  function openConsole() {
+    intentionalUnlock = true;
+    SQ.Input.exitLock();
+    SQ.Input.reset();
+    show("console");
+    SQ.Admin.focus();
   }
 
   function toggleInventory() {
@@ -218,11 +229,12 @@
   function showResult({ victory, place, line, elims, damage, time, built }) {
     intentionalUnlock = true;
     SQ.Input.exitLock();
-    recordResult(place);
+    const admin = SQ.Admin.usedThisMatch;
+    if (!admin) recordResult(place);
     $("screen-result").classList.toggle("is-defeat", !victory);
     $("result-kicker").textContent = victory ? "Victory" : "Eliminated";
     $("result-place").textContent = `#${place}`;
-    $("result-line").textContent = line;
+    $("result-line").textContent = admin ? `${line} Admin commands were used, so this match doesn't count toward your record.` : line;
     $("res-elims").textContent = String(elims);
     $("res-damage").textContent = String(Math.round(damage));
     $("res-time").textContent = SQ.U.formatTime(time);
@@ -270,6 +282,19 @@
 
     window.addEventListener("keydown", (event) => {
       if (!SQ.Game.inMatch()) return;
+      if (current === "console") {
+        if (event.code === "Escape" || event.code === "Backquote") {
+          event.preventDefault();
+          closeOverlay();
+        }
+        return;
+      }
+      const bound = Object.values(SQ.Settings.values.binds).includes(event.code);
+      if (!current && CONSOLE_KEYS.includes(event.code) && !bound && !event.repeat) {
+        event.preventDefault();
+        openConsole();
+        return;
+      }
       if (event.code === SQ.Settings.values.binds.inventory) {
         event.preventDefault();
         if (current === "inventory" || !current) toggleInventory();
@@ -294,6 +319,7 @@
     renderControls();
     wire();
     refreshMeta();
+    SQ.Admin.init();
   }
 
   SQ.Menus = {

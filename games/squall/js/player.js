@@ -88,7 +88,7 @@
     const crouchKey = !state.buildMode && I.isDown("crouch");
     ch.crouching = crouchKey && ch.onGround;
     state.sprinting = I.isDown("sprint") && f > 0 && !state.ads && !ch.crouching && !ch.using;
-    let speed = ch.crouching ? P.crouch : state.sprinting ? P.sprint : P.walk;
+    let speed = (ch.crouching ? P.crouch : state.sprinting ? P.sprint : P.walk) * SQ.Admin.flags.speed;
     if (state.ads) speed *= 0.65;
     if (ch.using) speed *= 0.5;
     if (ch.inWater) speed *= 0.6;
@@ -111,6 +111,38 @@
       ch.onGround = false;
       ch.crouching = false;
     }
+    ch.yaw = yaw;
+    ch.aimPitch = SQ.CameraRig.aimPitch();
+  }
+
+  // Admin flight: free movement in three dimensions, through walls, never below the terrain.
+  function moveFlying(dt) {
+    const ch = state.ch;
+    const yaw = SQ.CameraRig.yaw;
+    const f = (I.isDown("forward") ? 1 : 0) - (I.isDown("back") ? 1 : 0);
+    const s = (I.isDown("right") ? 1 : 0) - (I.isDown("left") ? 1 : 0);
+    const up = (I.isDown("jump") ? 1 : 0) - (!state.buildMode && I.isDown("crouch") ? 1 : 0);
+    const speed = (I.isDown("sprint") ? 26 : 13) * SQ.Admin.flags.speed;
+    let mx = -Math.sin(yaw) * f + Math.cos(yaw) * s;
+    let mz = -Math.cos(yaw) * f - Math.sin(yaw) * s;
+    const len = Math.hypot(mx, mz);
+    if (len > 0) {
+      mx /= len;
+      mz /= len;
+    }
+    ch.vel.x = U.damp(ch.vel.x, mx * speed, 8, dt);
+    ch.vel.z = U.damp(ch.vel.z, mz * speed, 8, dt);
+    ch.vel.y = U.damp(ch.vel.y, up * speed * 0.7, 8, dt);
+    ch.pos.addScaledVector(ch.vel, dt);
+    const r = Math.hypot(ch.pos.x, ch.pos.z);
+    if (r > CFG.BOUNDARY) {
+      ch.pos.x *= CFG.BOUNDARY / r;
+      ch.pos.z *= CFG.BOUNDARY / r;
+    }
+    ch.pos.y = U.clamp(ch.pos.y, SQ.Terrain.height(ch.pos.x, ch.pos.z), 260);
+    ch.onGround = false;
+    ch.crouching = false;
+    state.sprinting = false;
     ch.yaw = yaw;
     ch.aimPitch = SQ.CameraRig.aimPitch();
   }
@@ -266,10 +298,15 @@
     if (I.wasPressed("reload") && !state.buildMode) SQ.Weapons.startReload(ch);
     const item = ch.held();
     state.ads = !state.buildMode && I.mouse(2) && item && item.kind === "weapon" && !ch.using;
-    moveOnGround(dt);
-    const landed = SQ.Physics.moveCharacter(ch, dt);
-    if (landed > 17) SQ.Game.damage(ch, (landed - 17) * 6, null, { fall: true });
-    if (landed > 6) SQ.Audio.land(ch.pos, true);
+    if (SQ.Admin.flags.fly) moveFlying(dt);
+    else {
+      moveOnGround(dt);
+      const landed = SQ.Physics.moveCharacter(ch, dt);
+      // The first landing after admin flight or a teleport never hurts.
+      if (landed > 0 && SQ.Admin.flags.safeFall) SQ.Admin.flags.safeFall = false;
+      else if (landed > 17) SQ.Game.damage(ch, (landed - 17) * 6, null, { fall: true });
+      if (landed > 6) SQ.Audio.land(ch.pos, true);
+    }
 
     if (state.buildMode) {
       handleBuild();

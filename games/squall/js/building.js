@@ -160,7 +160,8 @@
   }
 
   function validate(ch, t) {
-    if (ch.inventory.mats < B.cost) return "Not enough materials";
+    const free = ch.isPlayer && SQ.Admin.flags.freeBuild;
+    if (ch.inventory.mats < B.cost && !free) return "Not enough materials";
     if (pieces.has(t.key)) return "Already built there";
     if (Math.hypot(t.cx, t.cz) > CFG.BOUNDARY - 4) return "Out of bounds";
     if (t.base > 140) return "Too high";
@@ -216,7 +217,7 @@
     collider.piece = piece;
     piece.colliders.push(SQ.Physics.add(collider));
     pieces.set(t.key, piece);
-    ch.inventory.mats -= B.cost;
+    if (!(ch.isPlayer && SQ.Admin.flags.freeBuild)) ch.inventory.mats -= B.cost;
     ch.buildCooldown = B.cooldown;
     SQ.Audio.build(mesh.position, ch.isPlayer);
     return piece;

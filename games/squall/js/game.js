@@ -110,6 +110,7 @@
   // ---- Damage and eliminations ----
   function damage(target, amount, source, info = {}) {
     if (!target.alive || G.state === "menu" || amount <= 0) return;
+    if (target.isPlayer && SQ.Admin.flags.god) return;
     if (target.state !== "ground" && !info.storm) return;
     const hadShield = target.shield > 0;
     let toHealth = amount;
@@ -338,6 +339,7 @@
     SQ.Loot.reset();
     SQ.Storm.reset();
     clearCharacters();
+    SQ.Admin.resetMatch();
 
     const p = G.player;
     p.resetForMatch();
@@ -407,8 +409,12 @@
     SQ.Player.update(dt);
     if (SQ.Building.count > piecesBefore) G.builtCount += SQ.Building.count - piecesBefore;
 
+    const frozen = SQ.Admin.flags.freeze;
     for (const bot of G.bots) {
-      SQ.Bots.updateBot(bot, dt, G.time);
+      if (frozen && bot.alive) {
+        bot.vel.x = 0;
+        bot.vel.z = 0;
+      } else SQ.Bots.updateBot(bot, dt, G.time);
       if (!bot.alive) continue;
       bot.buildCooldown = Math.max(0, bot.buildCooldown - dt);
       const landed = SQ.Physics.moveCharacter(bot, dt);
@@ -423,11 +429,11 @@
       SQ.Weapons.update(ch, dt);
       tickUse(ch, dt);
     }
-    if (G.state === "match") stormDamage(dt);
+    if (G.state === "match" && !SQ.Admin.flags.stormOff) stormDamage(dt);
 
     SQ.Building.update(dt);
     SQ.Loot.update(dt, p.pos);
-    SQ.Storm.update(dt, SQ.CameraRig.position);
+    SQ.Storm.update(SQ.Admin.flags.stormPaused ? 0 : dt, SQ.CameraRig.position);
     SQ.Effects.update(dt);
 
     const ps = SQ.Player.state;

@@ -117,12 +117,38 @@ eliminations, damage, survival time and pieces built, with Play again.
 Left click fire / build / use · Right click aim · R reload · 1–5 slots · Q build mode · Z wall · X floor ·
 C ramp (in build mode) · V roof · E interact · Tab inventory · Esc pause.
 
+**Admin console.** Press `` ` `` or `/` during a match to open it. Esc or `` ` `` closes it. Tab completes, the up and
+down arrows recall earlier commands, and the match keeps running while it's open.
+
+| Command | What it does |
+| --- | --- |
+| `help [command]` | List the commands, or explain one |
+| `god [on\|off]` | No damage from shots, falls, explosions or the storm |
+| `heal` | Full health and shield |
+| `give <item> [rarity\|amount]` | Weapons `ar shotgun smg pistol sniper` (default legendary, with ammo), healing `patch medkit cell flask`, `ammo`, `mats` |
+| `loadout` | Legendary rifle, shotgun and sniper, healing, full ammo and timber |
+| `infammo [on\|off]` | Magazines never run dry |
+| `freebuild [on\|off]` | Build without spending timber |
+| `speed <0.5–4>` | Movement speed multiplier |
+| `fly [on\|off]` | Fly through anything (Jump rises, Crouch sinks); the landing afterwards does no damage |
+| `tp <place\|zone\|x z>` | Teleport to a point of interest, the next safe zone or coordinates |
+| `kill <name\|nearest\|all>` | Eliminate bots |
+| `freeze [on\|off]` | Bots stop moving and shooting |
+| `storm <pause\|resume\|next\|off\|on>` | Freeze the circle, skip its next step, or make it harmless |
+| `time <0.1–3>` | Slow down or speed up the whole match |
+| `bots` | List the bots still standing, nearest first |
+| `clear` | Clear the console |
+
+An amber line above your health shows which cheats are on. Cheats reset when a new match starts. A match where you
+used any of them is marked on the result screen and isn't counted in your saved record. Squall runs entirely in the
+browser, so anyone who presses the key can open the console. It only ever affects their own game.
+
 **Code** (`games/squall/js/`, plain scripts sharing one `SQ` namespace, loaded in order by `index.html`):
 `config` tuning tables · `util` math, noise, geometry merging · `settings` · `input` keyboard, mouse, pointer
 lock · `audio` synthesized sound · `terrain` · `physics` colliders, movement, raycasts · `world` island
 content · `effects` particles, tracers, flashes, damage numbers · `inventory` items · `character` models and
 animation · `weapons` · `loot` · `building` · `storm` · `camera` · `player` · `bots` · `hud` · `menus` ·
-`game` match lifecycle and main loop · `main` boot.
+`admin` the admin console · `game` match lifecycle and main loop · `main` boot.
 
 ## Quarry
 

@@ -37,6 +37,9 @@
       cb(event.code === "Escape" ? null : event.code);
       return;
     }
+    // Keys typed into the admin console (or any form field) never reach the game.
+    const tag = event.target && event.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     const active = SQ.Game && SQ.Game.inMatch();
     if (active && PREVENT.has(event.code)) event.preventDefault();
     if (!event.repeat) pressed.add(event.code);
@@ -52,6 +55,8 @@
 
   window.addEventListener("mousedown", (event) => {
     if (event.button > 2) return;
+    // With the mouse free and a menu or the console open, clicks belong to the page, not the gun.
+    if (!locked && SQ.Menus && SQ.Menus.isOpen()) return;
     if (locked) event.preventDefault();
     mouseDown[event.button] = true;
     mousePressed[event.button] = true;

@@ -401,7 +401,7 @@
     const li = document.createElement("li");
     const you = (killer && killer.isPlayer) || victim.isPlayer;
     if (you) li.className = "is-you";
-    const weaponName = weapon === "storm" ? "the storm" : weapon === "fall" ? "a long fall" : weapon === "explosion" ? "an explosion" : weapon === "hatchet" ? "Hatchet" : SQ.WEAPONS[weapon] ? SQ.WEAPONS[weapon].name : "";
+    const weaponName = weapon === "storm" ? "the storm" : weapon === "fall" ? "a long fall" : weapon === "explosion" ? "an explosion" : weapon === "admin" ? "an admin command" : weapon === "hatchet" ? "Hatchet" : SQ.WEAPONS[weapon] ? SQ.WEAPONS[weapon].name : "";
     if (killer && killer !== victim) {
       li.innerHTML = `<strong></strong><span class="kf-weapon"></span><strong></strong>`;
       li.children[0].textContent = killer.name;

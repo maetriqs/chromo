@@ -36,6 +36,7 @@
 
     <div id="announce" hidden></div>
     <div id="toast-stack"></div>
+    <p id="admin-status" hidden></p>
     <ol id="killfeed"></ol>
 
     <div id="topright">
@@ -200,6 +201,17 @@
     </div>
   </section>
 
+  <section class="screen console-screen" id="screen-console" hidden>
+    <div class="console" role="dialog" aria-label="Admin console">
+      <ol class="console-log" id="console-log" aria-live="polite"></ol>
+      <form class="console-form" id="console-form" autocomplete="off">
+        <label class="console-prompt" for="console-input">›</label>
+        <input id="console-input" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Type a command, or help" />
+      </form>
+      <p class="console-hint"><kbd>Enter</kbd> run · <kbd>Tab</kbd> complete · <kbd>↑</kbd><kbd>↓</kbd> history · <kbd>Esc</kbd> close</p>
+    </div>
+  </section>
+
   <div id="lock-hint" hidden>Click to aim</div>
 
   <script src="../../assets/vendor/three.min.js"></script>
@@ -222,6 +234,7 @@
   <script src="js/player.js"></script>
   <script src="js/bots.js"></script>
   <script src="js/hud.js"></script>
+  <script src="js/admin.js"></script>
   <script src="js/menus.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
